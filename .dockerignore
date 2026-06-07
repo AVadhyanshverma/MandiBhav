@@ -1,0 +1,8 @@
+node_modules
+.venv
+__pycache__
+*.pyc
+auth_info
+mandibhav.db
+loggers.db
+.env

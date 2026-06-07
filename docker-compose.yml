@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  api:
+    build: 
+      context: .
+      dockerfile: Dockerfile.python
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./:/app
+      - mandibhav_db:/app/data
+    environment:
+      - NVIDIA_API_KEY=${NVIDIA_API_KEY}
+      - ADMIN_API_KEY=${ADMIN_API_KEY}
+      - REDIS_URL=redis://redis:6379/0
+      - MANDIBHAV_DB=/app/data/mandibhav.db
+      - SKIP_NODE=1
+    depends_on:
+      - redis
+
+  whatsapp-bridge:
+    build:
+      context: .
+      dockerfile: Dockerfile.node
+    ports:
+      - "3000:3000"
+    volumes:
+      - auth_info_data:/app/auth_info
+      - ./:/app
+    environment:
+      - BACKEND_URL=http://api:8000
+    depends_on:
+      - api
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.python
+    command: celery -A core.celery_app worker --loglevel=info
+    volumes:
+      - ./:/app
+      - mandibhav_db:/app/data
+    environment:
+      - NVIDIA_API_KEY=${NVIDIA_API_KEY}
+      - ADMIN_API_KEY=${ADMIN_API_KEY}
+      - REDIS_URL=redis://redis:6379/0
+      - MANDIBHAV_DB=/app/data/mandibhav.db
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+volumes:
+  mandibhav_db:
+  auth_info_data:
